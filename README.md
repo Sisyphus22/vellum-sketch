@@ -46,7 +46,7 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 
 ![The ColoVrs colour wheel](docs/colovrs.png)
 
-ColoVrs puts more than 2,400 colours on one big wheel, the way artists' marker sets are laid out: each colour family is a spoke, deep near the centre and pale at the tip, all the way around the hue circle, with greys in their own ring. Drag to spin the wheel, point at any colour to compare it side by side with the one you're using, zoom in to see each colour's code, or show one palette at a time. You can add your own palettes from a screenshot of colour squares.
+Click your colour and ColoVrs slides out of the corner over your drawing, so you can turn the wheel and look at your sketch at the same time. There's also a big full-screen wheel. ColoVrs puts more than 2,400 colours on one wheel, the way artists' marker sets are laid out: each colour family is a spoke, deep near the centre and pale at the tip, all the way around the hue circle, with greys in their own ring. Drag to spin the wheel, point at any colour to compare it side by side with the one you're using, zoom in to see each colour's code, or show one palette at a time. You can add your own palettes from a screenshot of colour squares.
 
 ColoVrs is for people who think in colour. If you compare colours at a glance, you can see them all together here instead of scrolling through lists.
 
