@@ -1,11 +1,11 @@
 name: Build the apps
 
 # Builds Vellum for Windows, Mac and Linux.
-# Push a tag like v1.0.1 to make a new release with downloads,
-# or run it by hand from the Actions tab to just test a build.
+# Publish a new release (for example v1.0.1) on GitHub and the downloads are
+# added to it automatically. Run it by hand from the Actions tab to test a build.
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
