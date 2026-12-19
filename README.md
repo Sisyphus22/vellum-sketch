@@ -16,6 +16,10 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 
 ## What you can do
 
+**A tool wheel like the pros use**
+- Your pens sit on a round tool wheel in the corner. Turn it, tap a pen, and drag the numbers in the middle to change size, ink and steadiness. Undo, redo and Select are on the wheel too.
+- Tap the colour dot in the middle and the ColoVrs wheel opens around it, over your drawing. You can keep drawing while it's open.
+
 **Draw like on real paper**
 - Technical pen, fine liner, brush marker, graphite pencil, charcoal and watercolour wash. Lines look hand drawn, with a little wobble and ink bleed, or switch to crisp CAD lines.
 - Seven pen slots you set up yourself: type, size in millimetres with ISO pen sizes, opacity and line type (solid, dashed, dotted, centre line).
