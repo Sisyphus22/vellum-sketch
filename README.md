@@ -41,7 +41,7 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 
 **Fill and finish**
 - The **Pattern library** in the toolbar has 25 hatches and patterns to fill a room with, or paint by hand: brick, concrete, timber, insulation, stone, grass, paving, tiles, herringbone and more. Choose line weight, angle, scale and a colour behind.
-- A roller brush and a pattern brush paint patterns by hand.
+- Lasso fill: draw around any area and it fills with your pattern, no closed outline needed. A roller brush and a pattern brush paint patterns by hand.
 - Room labels in handwriting or as numbered tags.
 - Stencils for trees, people, cars and furniture at true size, plus your own stencils from any PNG folder.
 - The Knife cuts out part of a drawing to move, scale, skew, flip or copy it.

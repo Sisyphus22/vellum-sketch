@@ -335,7 +335,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   <span id="dtprot" hidden><label><span id="dtrm">Radius (m)</span><input type="number" id="dtrad" min="0.01" step="0.05"></label><button id="dtrmode">R / ⌀</button></span>
   <button id="dtassist" title="Straight lines anywhere follow the tool's angles">Assist</button><button id="dtlock" title="Stop the tool from moving">Lock</button><button id="dtclose">Close</button>
 </div>
-<div id="hatchlib" class="panel" hidden role="dialog" aria-label="Pattern library"><h3>Pattern library<button id="hlclose" aria-label="Close">✕</button></h3><div id="hlcats"></div><div id="hlgrid"></div><div id="hluse"><span>Use it with</span><button data-u="fill" class="on">Fill bucket</button><button data-u="patpen">Pattern brush</button><button data-u="roller">Roller</button></div>
+<div id="hatchlib" class="panel" hidden role="dialog" aria-label="Pattern library"><h3>Pattern library<button id="hlclose" aria-label="Close">✕</button></h3><div id="hlcats"></div><div id="hlgrid"></div><div id="hluse"><span>Use it with</span><button data-u="fill" class="on">Fill bucket</button><button data-u="lasso">Lasso fill</button><button data-u="patpen">Pattern brush</button><button data-u="roller">Roller</button></div>
   <div id="hlopts"><label>Scale <input type="range" id="hlscale" min="0.4" max="4" step="0.1" value="1"></label><label>Angle <input type="range" id="hlang" min="0" max="180" step="15" value="0"></label><label>Line weight <input type="range" id="hlweight" min="0.5" max="5" step="0.25" value="1.5"></label><label><input type="checkbox" id="hlbgon"> Colour behind <input type="color" id="hlbg" value="#f2b632" aria-label="Background colour"></label></div><p style="font-size:12px;color:var(--soft);margin:8px 0 0">Hatch lines use your current colour. Turn on Colour behind for a coloured background under the lines.</p></div>
 <div id="rooms" class="panel" hidden><h3>Area schedule<button id="rmclose" aria-label="Close">✕</button></h3>
   <table><thead><tr><th>Room</th><th>Area m²</th><th>Perim. m</th><th></th></tr></thead><tbody id="rmrows"></tbody><tfoot><tr><td>Total</td><td id="rmtot"></td><td id="rmtotp"></td><td></td></tr></tfoot></table>
@@ -626,6 +626,7 @@ const TOOLS={
  marker:{name:'Brush marker',key:'',size:30,flow:52,min:4,max:120,blend:'multiply',icon:'<path d="M8 15 18 5l3 3-10 10z"/><path d="M8 15c-3 0-4 3-5 6 3-1 6-2 6-5"/>'},
  pencil:{name:'Graphite pencil',key:'',size:4,flow:82,min:1,max:24,blend:'multiply',icon:'<path d="M5 19 17 7l3 3L8 22H5z" transform="translate(0 -2)"/><path d="m5 17 3 3"/><path d="M15 7l3 3"/>'},
  charcoal:{name:'Charcoal',key:'',size:20,flow:80,min:3,max:80,blend:'multiply',icon:'<path d="M7 17 16 6c1-1 3-1 4 0s1 2.6 0 3.6L9 19z"/><path d="M7 17c-2 .4-3 2-4 4 2-.5 4-1.5 6-2"/>'},
+ lasso:{name:'Lasso fill',key:'',size:2,flow:100,min:0,max:0,blend:'multiply',icon:'<path d="M5 15c-2-5 3-10 9-10s8 4 5 8-9 4-12 2"/><path d="M7 15c-1 2 0 4 2 5"/><path d="m9 9 4 4m-1-5 4 4" opacity=".6"/>'},
  sketch:{name:'Sketchy ink',key:'',size:3,flow:88,min:1,max:16,blend:'multiply',icon:'<path d="M3 15c3-5 5 2 8-3s5 3 10-4"/><path d="M3 18c3-5 5 2 8-3s5 3 10-4" opacity=".5"/>'},
  wash:{name:'Watercolour',key:'',size:52,flow:30,min:6,max:160,blend:'multiply',icon:'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M9 15a3 3 0 0 0 3 3"/>'},
  eraser:{name:'Eraser',key:'',size:34,flow:100,min:4,max:160,blend:'destination-out',icon:'<path d="m4 15 9-9a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3l-7 7H8z"/><path d="m9 10 6 6"/><path d="M13 20h7"/>'},
@@ -933,7 +934,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{deskC=
 function widthAt(k,p,v,size){switch(k){case'patpen':return size*(.6+.7*p);case'roller':return size;case'pen':return size;case'liner':return size*(.72+.45*p);case'marker':return size*(.4+.85*p)*clamp(1.15-v*.22,.6,1.15);case'pencil':return size*(.55+.75*p);case'charcoal':return size*(.5+.8*p);case'wash':return size*(.75+.5*p);default:return size}}
 let paintPat='hatch';
 function paint(ctx,pts,k,color,size,dash){if(k==='patpen'&&cur)paintPat=cur.pat;
- if(!pts.length)return null;if(k==='wash'){ctx.save();const bw=washDabs(ctx,pts,0,color,size,TOOLS.wash.flow/100);ctx.restore();return bw}ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.fillStyle=color;
+ if(!pts.length)return null;if(k==='lasso'){if(pts.length<3)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of pts){if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y}const pat=cur&&cur.pat?cur.pat:S.fillpat;ctx.save();ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();if(HS.bg&&pat!=='solid'){ctx.fillStyle=HS.bg;ctx.globalAlpha=.85;ctx.fill()}ctx.globalAlpha=pat==='solid'?.55:1;ctx.fillStyle=patSrc(pat,color);ctx.fill();ctx.restore();const b={x:Math.floor(clamp(x0-4,0,W)),y:Math.floor(clamp(y0-4,0,H))};b.w=Math.ceil(clamp(x1+4,0,W))-b.x;b.h=Math.ceil(clamp(y1+4,0,H))-b.y;return b.w>0&&b.h>0?b:null}
+ if(k==='wash'){ctx.save();const bw=washDabs(ctx,pts,0,color,size,TOOLS.wash.flow/100);ctx.restore();return bw}ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.fillStyle=color;
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const n=pts.length;
  for(const p of pts){if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y}
  const taper=(i)=>{if(k==='pen'||k==='eraser'||k==='wash')return 1;const a=Math.min(1,(i+1)/6),b=Math.min(1,(n-i)/6);return .35+.65*Math.min(a,b)};
@@ -999,7 +1001,7 @@ function docPt(e){const r=view.getBoundingClientRect();return{x:(e.clientX-r.lef
 function pressure(e){return e.pointerType==='mouse'||!e.pressure?.5:clamp(e.pressure,.05,1)}
 function startStroke(e,d){const L=layers[active];if(!L.vis){toast('This sheet is hidden. Show it to draw on it.');return}
  snap(L);const l={x:d.x-L.dx,y:d.y-L.dy};
- cur={pat:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].pat||(tool==='patpen'?'hatch':'solid')):(tool==='patpen'?(S.fillpat==='solid'?'hatch':S.fillpat):tool==='roller'?S.fillpat:'solid'),bleed:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].bleed??35):35,k:tool,color:S.color,size:effSize(tool,TOOLS[tool].size),dash:PENS[pi]&&PENS[pi].type===tool?PENS[pi].dash:'solid',pts:[{x:l.x,y:l.y,p:pressure(e),v:0,t:e.timeStamp}],sm:{...l},start:{...l},raw:{...l},straight:S.straight||e.shiftKey,lastB:null,L};
+ cur={pat:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].pat||(tool==='patpen'?'hatch':'solid')):(tool==='patpen'?(S.fillpat==='solid'?'hatch':S.fillpat):(tool==='roller'||tool==='lasso')?S.fillpat:'solid'),bleed:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].bleed??35):35,k:tool,color:S.color,size:effSize(tool,TOOLS[tool].size),dash:PENS[pi]&&PENS[pi].type===tool?PENS[pi].dash:'solid',pts:[{x:l.x,y:l.y,p:pressure(e),v:0,t:e.timeStamp}],sm:{...l},start:{...l},raw:{...l},straight:S.straight||e.shiftKey,lastB:null,L};
  if(tool!=='eraser'&&DT.kind){let sn=dtSnapFor(d);if(sn&&sn.type==='radial'){sn={type:'line',a:{x:d.x,y:d.y},u:nrm(sub(sn.c,d))}}if(sn&&sn.type==='dot')sn=null;if(sn){cur.snap=sn;const q=dtProject(sn,d);cur.pts[0].x=q.x-L.dx;cur.pts[0].y=q.y-L.dy}else if(DT.assist&&DT.kind!=='prot')cur.straight=true}
  if(tool==='eraser'){live=null}else live={alpha:liveAlpha(tool)};
  redrawLive()}
@@ -1331,7 +1333,7 @@ function sample(){layers=[newLayer('Drawing paper','base',1),newLayer('Trace 1: 
 
 /* ---------- pen set (7 pens like a pen roll) ---------- */
 const ISO=[.13,.18,.25,.35,.5,.7,1,1.4,2];
-const PEN_TYPES=['pen','liner','sketch','marker','pencil','charcoal','wash','roller','patpen','eraser','laser'];
+const PEN_TYPES=['pen','liner','sketch','lasso','marker','pencil','charcoal','wash','roller','patpen','eraser','laser'];
 const swHex=n=>(SW.find(s=>s.name===n)||{hex:'#232322'}).hex;
 const DEFAULT_PENS=()=>[
  {type:'pen',color:swHex('Ink black'),size:.35*PXMM,flow:100,dash:'solid'},
@@ -1359,7 +1361,7 @@ function openPenEd(i){selectPen(i);const ed=$('#pened'),P=PENS[i];ed.hidden=fals
  if(t.max){$('#pedsize').min=t.min;$('#pedsize').max=t.max;$('#pedsize').value=P.size;$('#pedsizeo').textContent=mmTxt(P.size)}
  $('#pediso').innerHTML=ISO.map(v=>`<button data-v="${v}" class="${Math.abs(P.size/PXMM-v)<.01?'on':''}">${v}</button>`).join('');
  $('#pedflow').parentElement.hidden=P.type==='eraser'||P.type==='laser';$('#pedflow').value=P.flow;$('#pedflowo').textContent=P.flow+'%';
- $('#peddash').parentElement.hidden=['eraser','laser','wash','roller','patpen'].includes(P.type);$('#pedpatw').hidden=!['roller','patpen'].includes(P.type);const hp=HATCHES.find(h=>h.id===(P.pat||'solid'));$('#pedpat').textContent=hp?hp.name:'Solid wash';$('#pedpat').title='Change the pattern';$('#pedbleedw').hidden=!['pen','liner','marker'].includes(P.type);$('#pedbleed').value=P.bleed??35;$('#pedbleedo').textContent=(P.bleed??35)+'%';$('#peddash').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===P.dash));
+ $('#peddash').parentElement.hidden=['eraser','laser','wash','roller','patpen','lasso'].includes(P.type);$('#pedpatw').hidden=!['roller','patpen','lasso'].includes(P.type);const hp=HATCHES.find(h=>h.id===(P.pat||'solid'));$('#pedpat').textContent=hp?hp.name:'Solid wash';$('#pedpat').title='Change the pattern';$('#pedbleedw').hidden=!['pen','liner','marker'].includes(P.type);$('#pedbleed').value=P.bleed??35;$('#pedbleedo').textContent=(P.bleed??35)+'%';$('#peddash').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===P.dash));
  $('#pedcol').style.background=P.color;$('#pedcol').parentElement.hidden=P.type==='eraser'||P.type==='laser'}
 function closePenEd(){$('#pened').hidden=true}
 /* laser pointer */
@@ -1618,9 +1620,9 @@ function renderHatchLib(){const penMode=hlTarget==='pen'&&PENS[pi];const curPat=
    S.fillpat=h.id;$('#hlbtn').textContent='Pattern: '+h.name;hlApply(true);renderHatchLib()};box.append(b)})}
 function hlApply(fromTile){const h=HATCHES.find(q=>q.id===S.fillpat)||HATCHES[0];
  if(hlUse==='fill'){if(tool!=='fill')setTool('fill');if(fromTile)toast(`${h.name}: tap inside a closed shape to fill it.`,3000);return}
- const i=PENS.findIndex(p=>p.type===hlUse),nm=hlUse==='patpen'?'Pattern brush':'Roller';
+ const i=PENS.findIndex(p=>p.type===hlUse),nm=hlUse==='patpen'?'Pattern brush':hlUse==='lasso'?'Lasso fill':'Roller';
  if(hlUse==='patpen'&&h.id==='solid'){toast('The pattern brush needs a pattern. Pick a hatch.');return}
- if(i<0){setTool(hlUse);toast(`${nm}: paint ${h.name} by hand.`,3000);return}
+ if(i<0){setTool(hlUse);toast(hlUse==='lasso'?`Lasso fill: draw around any area to fill it with ${h.name}.`:`${nm}: paint ${h.name} by hand.`,3500);return}
  PENS[i].pat=h.id;savePens();selectPen(i);toast(`${nm} now paints ${h.name}.`,3000)}
 /* ---------- area schedule ---------- */
 let ROOMS=[];
