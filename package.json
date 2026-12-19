@@ -1,13 +1,16 @@
 {
   "name": "vellum-sketch",
   "productName": "Vellum",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Free sketching app for architecture and design: stacked trace paper, hand-drawn pens and pencils, drawing to scale, hatches, stencils and the ColoVrs colour wheel.",
   "main": "main.js",
   "author": "Sisyphus22",
   "license": "MIT",
   "homepage": "https://github.com/Sisyphus22/vellum-sketch",
-  "repository": { "type": "git", "url": "https://github.com/Sisyphus22/vellum-sketch.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sisyphus22/vellum-sketch.git"
+  },
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never"
@@ -19,11 +22,31 @@
   "build": {
     "appId": "io.github.sisyphus22.vellum",
     "productName": "Vellum",
-    "copyright": "Copyright © 2026 Sisyphus22",
-    "files": ["main.js", "app/**/*", "package.json"],
-    "directories": { "buildResources": "build", "output": "dist" },
+    "copyright": "Copyright \u00a9 2026 Sisyphus22",
+    "files": [
+      "main.js",
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png"
     },
     "nsis": {
@@ -33,16 +56,32 @@
       "shortcutName": "Vellum",
       "artifactName": "Vellum-Setup-${version}.${ext}"
     },
-    "portable": { "artifactName": "Vellum-Portable-${version}.${ext}" },
+    "portable": {
+      "artifactName": "Vellum-Portable-${version}.${ext}"
+    },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.graphics-design",
       "identity": "-",
       "icon": "build/icon.png",
       "artifactName": "Vellum-${version}-mac.${ext}"
     },
     "linux": {
-      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "category": "Graphics",
       "icon": "build/icon.png",
       "artifactName": "Vellum-${version}-linux.${ext}"
