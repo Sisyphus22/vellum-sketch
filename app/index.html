@@ -608,7 +608,7 @@ const TOOLS={
  hand:{name:'Pan (or hold Space)',key:'0',icon:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V12m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.6 15A1.6 1.6 0 0 1 7 13l1 1"/>'}
 };
 let tool='liner';
-const S={hand:true,color:'#2b2b29',steady:35,straight:false,grid:false,scale:100,persp:0,fillpat:'solid',area:true};
+const S={endless:true,hand:true,color:'#2b2b29',steady:35,straight:false,grid:false,scale:100,persp:0,fillpat:'solid',area:true};
 const persp={v1:{x:W*.5,y:H*.42},v2:{x:W*1.15,y:H*.42}};
 const tools=$('#tools');
 tools.innerHTML='<div id="penslots"></div><div id="colcol"></div><div class="sep"></div>'+['fill','knife','dim','move','hand'].map(k=>{const t=TOOLS[k];return `<button data-t="${k}" aria-label="${t.name}" data-tip="${t.name} (${t.key})"><svg class="i" viewBox="0 0 24 24">${t.icon}</svg></button>`}).join('');
@@ -854,10 +854,15 @@ function resizeSheet(wmm,hmm){const nW=Math.round(wmm*PXMM),nH=Math.round(hmm*PX
  if(B){if(B.w>nW+4||B.h>nH+4){toast(`Your drawing is bigger than ${wmm} × ${hmm} mm. Pick a bigger size, or move parts closer together first.`,6000);return false}l=Math.round(nW/2-(B.x+B.w/2));t=Math.round(nH/2-(B.y+B.h/2))}
  else{l=Math.round((nW-W)/2);t=Math.round((nH-H)/2)}
  S.endless=false;const ok=growDoc(l,t,nW-W-l,nH-H-t,true);if(ok)fit();return ok}
-function trimFor(r){let U=uni(contentBox(),r);[...undoS,...redoS].forEach(e=>{if(e.t==='px')U=uni(U,e.b)});const m=MARGIN+GROW/2,T={x:Math.floor(U.x-m),y:Math.floor(U.y-m),w:Math.ceil(U.w+2*m),h:Math.ceil(U.h+2*m)};
- if(T.w*T.h>MAXPX||T.w>15000||T.h>15000){if(!warnedMax){warnedMax=true;toast('This drawing now spreads over about A0, the most Vellum can hold at once. Save it and start a new drawing for more room.',7000)}return false}
- return growDoc(-T.x,-T.y,T.x+T.w-W,T.y+T.h-H,true)}
-function growFor(r){if(!S.endless)return false;const l=r.x<MARGIN?Math.ceil((MARGIN-r.x)/GROW)*GROW:0,t=r.y<MARGIN?Math.ceil((MARGIN-r.y)/GROW)*GROW:0,rr=r.x+r.w>W-MARGIN?Math.ceil((r.x+r.w-(W-MARGIN))/GROW)*GROW:0,bb=r.y+r.h>H-MARGIN?Math.ceil((r.y+r.h-(H-MARGIN))/GROW)*GROW:0;if(!(l||t||rr||bb))return false;const nW=W+l+rr,nH=H+t+bb;if(nW*nH>MAXPX||nW>15000||nH>15000)return trimFor(r);return growDoc(l,t,rr,bb)}
+function trimFor(r,quiet){let U=uni(contentBox(),r);[...undoS,...redoS].forEach(e=>{if(e.t==='px')U=uni(U,e.b)});
+ for(const m of [MARGIN+GROW/2,MARGIN,250,0]){const T={x:Math.floor(U.x-m),y:Math.floor(U.y-m),w:Math.ceil(U.w+2*m),h:Math.ceil(U.h+2*m)};if(T.w*T.h<=MAXPX&&T.w<=15000&&T.h<=15000)return growDoc(-T.x,-T.y,T.x+T.w-W,T.y+T.h-H,true)}
+ if(!quiet&&!warnedMax){warnedMax=true;toast('This drawing now spreads over about A0, the most Vellum can hold at once. Save it and start a new drawing for more room.',7000)}return false}
+// Before a stroke starts, make sure the paper reaches past the edges of the screen,
+// so a long line drawn quickly off the edge is never cut short.
+function preGrow(d0){const v=viewRect(),pad=Math.max(v.w,v.h)*.15,R={x:v.x-pad,y:v.y-pad,w:v.w+2*pad,h:v.h+2*pad};
+ const need=R.x<0||R.y<0||R.x+R.w>W||R.y+R.h>H;if(!need)return;
+ if(R.w*R.h<=12e6&&growFor(R,true))return;const s=Math.min(3200,Math.max(v.w,v.h));if(growFor({x:d0.x-s/2,y:d0.y-s/2,w:s,h:s},true))return;growFor({x:d0.x-120,y:d0.y-120,w:240,h:240})}
+function growFor(r,quiet){if(!S.endless)return false;const l=r.x<MARGIN?Math.ceil((MARGIN-r.x)/GROW)*GROW:0,t=r.y<MARGIN?Math.ceil((MARGIN-r.y)/GROW)*GROW:0,rr=r.x+r.w>W-MARGIN?Math.ceil((r.x+r.w-(W-MARGIN))/GROW)*GROW:0,bb=r.y+r.h>H-MARGIN?Math.ceil((r.y+r.h-(H-MARGIN))/GROW)*GROW:0;if(!(l||t||rr||bb))return false;const nW=W+l+rr,nH=H+t+bb;if(nW*nH>MAXPX||nW>15000||nH>15000)return trimFor(r,quiet);return growDoc(l,t,rr,bb)}
 let warnedMax=false;
 function growDoc(l,t,r,b,quiet){const nW=W+l+r,nH=H+t+b;if(nW*nH>MAXPX||nW>15000||nH>15000||nW<100||nH<100)return false;
  layers.forEach(L=>{const c=mk(nW,nH);c.getContext('2d').drawImage(L.c,l,t);L.c=c;L.x=c.getContext('2d')});
@@ -865,6 +870,7 @@ function growDoc(l,t,r,b,quiet){const nW=W+l+r,nH=H+t+b;if(nW*nH>MAXPX||nW>15000
  layers.forEach(L=>{L.edge=tornEdge(L.seed)});
  const sh=p=>{if(p){p.x+=l;p.y+=t}};sh(persp.v1);sh(persp.v2);if(stA){stA.x+=l;stA.y+=t}DT.x+=l;DT.y+=t;bg.x+=l;bg.y+=t;
  if(KN.float){KN.float.q.forEach(sh);KN.float.orig.x+=l;KN.float.orig.y+=t;const fb=mk(W,H);fb.getContext('2d').drawImage(KN.float.before,l,t);KN.float.before=fb}if(KN.poly)KN.poly.forEach(sh);DIM.pts.forEach(sh);if(DIM.a0)sh(DIM.a0);if(calib){sh(calib.a);sh(calib.b);sh(calib.m)}if(hover)sh(hover);laser.forEach(sh);
+ if(cur){cur.pts.forEach(sh);sh(cur.sm);sh(cur.start);sh(cur.raw);if(cur.snap&&cur.snap.a)sh(cur.snap.a);cur.washI=0;cur.lastB=null;redrawLive()}
  [...undoS,...redoS].forEach(e=>{if(e.t==='px'){e.b={...e.b,x:e.b.x+l,y:e.b.y+t}}else if(e.shift)e.shift(l,t)});
  cam.x-=l*cam.z;cam.y-=t*cam.z;dirty();scheduleSave();return true}
 function setDocSize(w,h){W=w;H=h;before.width=W;before.height=H;temp.width=W;temp.height=H;smask.width=W;smask.height=H;stMaskDirty=true}
@@ -884,7 +890,8 @@ function startStroke(e,d){const L=layers[active];if(!L.vis){toast('This sheet is
  if(tool!=='eraser'&&DT.kind){let sn=dtSnapFor(d);if(sn&&sn.type==='radial'){sn={type:'line',a:{x:d.x,y:d.y},u:nrm(sub(sn.c,d))}}if(sn&&sn.type==='dot')sn=null;if(sn){cur.snap=sn;const q=dtProject(sn,d);cur.pts[0].x=q.x-L.dx;cur.pts[0].y=q.y-L.dy}else if(DT.assist&&DT.kind!=='prot')cur.straight=true}
  if(tool==='eraser'){live=null}else live={alpha:liveAlpha(tool)};
  redrawLive()}
-function addPt(e){const L=cur.L,d=docPt(e);const raw={x:d.x-L.dx,y:d.y-L.dy};cur.raw=raw;
+function edgeGrow(d){if(!S.endless)return;const m=clamp(250/cam.z,MARGIN,1800);if(d.x<m||d.y<m||d.x>W-m||d.y>H-m){const m2=clamp(420/cam.z,MARGIN*1.5,2400);if(!growFor({x:d.x-m2,y:d.y-m2,w:2*m2,h:2*m2},true))growFor({x:d.x-60,y:d.y-60,w:120,h:120})}}
+function addPt(e){edgeGrow(docPt(e));const L=cur.L,d=docPt(e);const raw={x:d.x-L.dx,y:d.y-L.dy};cur.raw=raw;
  if(cur.snap){const q=dtProject(cur.snap,d);const last=cur.pts[cur.pts.length-1];const lx=q.x-L.dx,ly=q.y-L.dy;if(Math.hypot(lx-last.x,ly-last.y)<.8/cam.z)return;cur.pts.push({x:lx,y:ly,p:pressure(e),v:.3,t:e.timeStamp});cur.raw={x:lx,y:ly};return}
  if(cur.straight||e.shiftKey){cur.straight=true;return}
  const s=S.steady/100*0.92;cur.sm.x+=(raw.x-cur.sm.x)*(1-s);cur.sm.y+=(raw.y-cur.sm.y)*(1-s);
@@ -982,7 +989,7 @@ view.addEventListener('pointerdown',e=>{closeWheel();view.setPointerCapture(e.po
  if(ptrs.size>2)return;
  if(e.button===1||e.button===2||spaceDown||tool==='hand'||(e.pointerType==='touch'&&penSeen)){mode='pan';panning=true;panStart={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};view.className='grab';e.preventDefault();return}
  if(eyedrop&&e.button===0){pickAt(e);mode=null;return}
- if(S.endless&&e.button===0&&!['hand','move'].includes(tool)){const d0=docPt(e);growFor({x:d0.x-60,y:d0.y-60,w:120,h:120})}
+ if(S.endless&&e.button===0&&!['hand','move'].includes(tool))preGrow(docPt(e));
  if(calibDown(e)){mode=null;return}
  if(stDown(e))return;
  const vp=hitVP(e);if(vp){mode='vp';dragVP=vp;return}
@@ -1818,7 +1825,7 @@ $('#uib').onclick=()=>{applyUI(document.body.classList.contains('studio')?'light
 resize();renderSlots();selectPen(1);renderRecent();syncOut();
 let uiPref='studio';try{uiPref=localStorage.getItem('vellum.ui')||'studio'}catch(e){}applyUI(uiPref);
 const ready=Promise.race([document.fonts.load('34px "Architects Daughter"'),new Promise(r=>setTimeout(r,2500))]);
-(async()=>{await ready;const had=await restore();if(!had)sample();fit();ui();dirty()})();
+(async()=>{await ready;const had=await restore();if(!had)sample();syncPaperSel();fit();ui();dirty()})();
 (async()=>{try{if(!window.claude)return;claude.use('sample').then(x=>{sampleNS=x}).catch(()=>{});downloads=await claude.use('downloads');const desk=await claude.use('desktop');
  if(desk&&desk.fs===undefined&&desk.install){const btn=$('#installb');
   const offer=st=>{if(st==='installed'&&desk.install.open){btn.hidden=false;btn.textContent='Open app';btn.title='Open Vellum in its own window'}else if(st==='available'){btn.hidden=false;btn.textContent='Install';btn.title='Install Vellum as an app on this computer'}else btn.hidden=true};
