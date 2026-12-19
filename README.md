@@ -36,7 +36,7 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 - Use your own canvas textures (kraft, slate, concrete and more) and composition guides.
 
 **Fill and finish**
-- Fill a room with colour, or with one of 25 hatches and patterns: brick, concrete, timber, insulation, stone, grass, paving, tiles, herringbone and more. Choose line weight, angle, scale and a colour behind.
+- The **Pattern library** in the toolbar has 25 hatches and patterns to fill a room with, or paint by hand: brick, concrete, timber, insulation, stone, grass, paving, tiles, herringbone and more. Choose line weight, angle, scale and a colour behind.
 - A roller brush and a pattern brush paint patterns by hand.
 - Room labels in handwriting or as numbered tags.
 - Stencils for trees, people, cars and furniture at true size, plus your own stencils from any PNG folder.
