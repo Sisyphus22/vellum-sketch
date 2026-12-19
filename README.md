@@ -21,7 +21,8 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 - Tap the colour dot in the middle and the ColoVrs wheel opens around it, over your drawing. You can keep drawing while it's open.
 
 **Draw like on real paper**
-- Technical pen, fine liner, sketchy ink, brush marker, graphite pencil, charcoal and watercolour wash. Lines look hand drawn, with a little wobble and ink bleed, or switch to crisp CAD lines.
+- Technical pen, fine liner, sketchy ink, brush marker, graphite pencil, charcoal and watercolour wash. Lines look hand drawn, with a little wobble and ink bleed, or switch to crisp CAD lines. Straight lines, ruler lines and perspective lines are drawn the way architects sketch them freehand: they overshoot the corners, bow a little, land firmly and lift off lightly, and long ones are sometimes gone over twice.
+- Tilt a stylus, or use the Tilt slider, to shade with the side of the pencil.
 - Seven pen slots you set up yourself: type, size in millimetres with ISO pen sizes, opacity and line type (solid, dashed, dotted, centre line).
 - ScalePen keeps line weights true to the drawing scale as you zoom.
 

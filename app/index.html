@@ -158,6 +158,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 #fillopts.show{display:flex}
 #fillopts select{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 6px;font-size:13px}
 @media(max-width:1100px){#recent button:nth-child(n+6){display:none}.sl{width:92px}}
+#dock:not([data-t=pencil]):not([data-t=charcoal]) #tiltsl{display:none}
 #dock[data-t=fill] #recent,#dock[data-t=knife] #recent,#dock[data-t=dim] #recent,#dock[data-t=fill] .sl:has(#steady),#dock[data-t=fill] .sl:has(#size),#dock[data-t=knife] .sl,#dock[data-t=dim] .sl,#dock[data-t=hand] .sl,#dock[data-t=move] .sl{display:none}
 @media(max-width:760px){#recent{display:none}#dock{gap:2px}.sl{width:78px}#dock .tg span{display:none}}
 </style>
@@ -167,6 +168,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   <div class="sep"></div>
   <div class="sl"><label for="size">Size <output id="sizeo"></output></label><input type="range" id="size" min="1" max="120"></div>
   <div class="sl"><label for="flow">Ink <output id="flowo"></output></label><input type="range" id="flow" min="5" max="100"></div>
+  <div class="sl" id="tiltsl"><label for="tilt" title="Lay the pencil over to shade with the side of the lead. A tilting stylus does this by itself.">Tilt <output id="tilto"></output></label><input type="range" id="tilt" min="0" max="85" value="0"></div>
   <div class="sl"><label for="steady" title="Smooths the hand wobble out of your lines">Steady <output id="steadyo"></output></label><input type="range" id="steady" min="0" max="90"></div>
   <div class="sep"></div>
   <button id="straight" class="tg" title="Straight lines (or hold Shift). Snaps to perspective when it's on."><svg class="i" viewBox="0 0 24 24"><path d="M3 18 18 3l3 3L6 21z"/><path d="m7 14 2 2m1-5 2 2m1-5 2 2"/></svg><span>Ruler</span></button>
@@ -665,6 +667,7 @@ function syncOut(){try{renderTW()}catch(e){}$('#sizeo').textContent=sizeI.disabl
 sizeI.oninput=()=>{TOOLS[tool].size=+sizeI.value;if(PENS[pi]&&PENS[pi].type===tool){PENS[pi].size=+sizeI.value;savePens();renderSlots()}syncOut();dirty()};
 flowI.oninput=()=>{TOOLS[tool].flow=+flowI.value;if(PENS[pi]&&PENS[pi].type===tool){PENS[pi].flow=+flowI.value;savePens()}syncOut()};
 steadyI.value=S.steady;steadyI.oninput=()=>{S.steady=+steadyI.value;syncOut()};
+S.tilt=0;$('#tilt').oninput=e=>{S.tilt=+e.target.value;$('#tilto').textContent=S.tilt?S.tilt+'°':'upright'};$('#tilto').textContent='upright';
 $('#straight').onclick=()=>{S.straight=!S.straight;$('#straight').classList.toggle('on',S.straight);if(!S.straight&&S.persp)toast('Ruler off: lines are freehand. Turn it on to snap to the vanishing points.')};
 
 $('#areab').onclick=()=>{S.area=!S.area;$('#areab').classList.toggle('on',S.area)};
@@ -942,14 +945,14 @@ function paint(ctx,pts,k,color,size,dash){if(k==='patpen'&&cur)paintPat=cur.pat;
  if(k==='sketch'&&n>1){const seed=(pts[0].x*.11+pts[0].y*.05)%89;for(let pass=0;pass<2;pass++){ctx.globalAlpha=pass?.55:.9;ctx.lineWidth=Math.max(.6,size*(pass?.55:.85));const amp=(1.6+size*.6)*(pass?2.4:.9);let dist=0,px=null,py=null;ctx.beginPath();for(let i=0;i<n;i++){const a=pts[i],b=pts[Math.min(n-1,i+1)],c0=pts[Math.max(0,i-1)];if(i)dist+=Math.hypot(a.x-c0.x,a.y-c0.y);let tx=b.x-c0.x,ty=b.y-c0.y;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;const off=(vn(seed+pass*31+dist/(9+size*2))-.5)*2*amp+(pass?amp*.35:0);const x=a.x-ty*off,y=a.y+tx*off;if(px===null)ctx.moveTo(x,y);else ctx.quadraticCurveTo(px,py,(px+x)/2,(py+y)/2);px=x;py=y}ctx.lineTo(px,py);ctx.stroke()}ctx.globalAlpha=1}
  else if(n===1){const w=widthAt(k,pts[0].p,0,size);ctx.beginPath();ctx.arc(pts[0].x,pts[0].y,w/2,0,7);ctx.fill()}
  else if((k==='pen'||k==='liner')&&!(dash&&dash!=='solid')){let px=pts[0].x,py=pts[0].y,dist=0;const seed=(pts[0].x*.13+pts[0].y*.07)%97;
-  for(let i=1;i<n;i++){const a=pts[i],nx=i<n-1?(a.x+pts[i+1].x)/2:a.x,ny=i<n-1?(a.y+pts[i+1].y)/2:a.y;dist+=Math.hypot(nx-px,ny-py);const wob=S.hand?.9+.2*vn(seed+dist/(size*9+18)):1;
+  for(let i=1;i<n;i++){const a=pts[i];if(a.brk){px=a.x;py=a.y;continue}const nb=i<n-1&&!pts[i+1].brk,nx=nb?(a.x+pts[i+1].x)/2:a.x,ny=nb?(a.y+pts[i+1].y)/2:a.y;dist+=Math.hypot(nx-px,ny-py);const wob=S.hand?.9+.2*vn(seed+dist/(size*9+18)):1;
    const w=(k==='pen'?size*(.94+.12*(a.p-.5)):widthAt(k,a.p,a.v||0,size)*taper(i))*wob;ctx.lineWidth=Math.max(.6,w);ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(a.x,a.y,nx,ny);ctx.stroke();px=nx;py=ny}
   if(S.hand){const w0=k==='pen'?size:widthAt(k,pts[0].p,0,size)*.9;ctx.beginPath();ctx.arc(pts[0].x,pts[0].y,w0*.56,0,7);ctx.fill();const e=pts[n-1];ctx.beginPath();ctx.arc(e.x,e.y,w0*.5,0,7);ctx.fill()}}
- else if(k==='pen'||k==='eraser'||(dash&&dash!=='solid')){const w=k==='pen'||k==='eraser'?size:widthAt(k,pts[n>>1].p,0,size);ctx.lineWidth=w;if(dash&&dash!=='solid'&&k!=='eraser'){ctx.setLineDash(dashFor(dash,w));if(dash==='dotted')ctx.lineCap='round'}ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<n-1;i++){const mx=(pts[i].x+pts[i+1].x)/2,my=(pts[i].y+pts[i+1].y)/2;ctx.quadraticCurveTo(pts[i].x,pts[i].y,mx,my)}ctx.lineTo(pts[n-1].x,pts[n-1].y);ctx.stroke()}
- else{let px=pts[0].x,py=pts[0].y;for(let i=1;i<n;i++){const a=pts[i],nx=i<n-1?(a.x+pts[i+1].x)/2:a.x,ny=i<n-1?(a.y+pts[i+1].y)/2:a.y;ctx.lineWidth=Math.max(.6,widthAt(k,a.p,a.v||0,size)*taper(i));ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(a.x,a.y,nx,ny);ctx.stroke();px=nx;py=ny}}
- const pad=size*(k==='sketch'?2.4:1.6)+12;const b={x:Math.floor(clamp(x0-pad,0,W)),y:Math.floor(clamp(y0-pad,0,H))};b.w=Math.ceil(clamp(x1+pad,0,W))-b.x;b.h=Math.ceil(clamp(y1+pad,0,H))-b.y;
+ else if(k==='pen'||k==='eraser'||(dash&&dash!=='solid')){const w=k==='pen'||k==='eraser'?size:widthAt(k,pts[n>>1].p,0,size);ctx.lineWidth=w;if(dash&&dash!=='solid'&&k!=='eraser'){ctx.setLineDash(dashFor(dash,w));if(dash==='dotted')ctx.lineCap='round'}ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<n-1;i++){if(pts[i].brk||pts[i+1].brk){if(pts[i].brk)ctx.moveTo(pts[i].x,pts[i].y);else ctx.lineTo(pts[i].x,pts[i].y);continue}const mx=(pts[i].x+pts[i+1].x)/2,my=(pts[i].y+pts[i+1].y)/2;ctx.quadraticCurveTo(pts[i].x,pts[i].y,mx,my)}ctx.lineTo(pts[n-1].x,pts[n-1].y);ctx.stroke()}
+ else{let px=pts[0].x,py=pts[0].y;for(let i=1;i<n;i++){const a=pts[i];if(a.brk){px=a.x;py=a.y;continue}const nb=i<n-1&&!pts[i+1].brk,nx=nb?(a.x+pts[i+1].x)/2:a.x,ny=nb?(a.y+pts[i+1].y)/2:a.y;const tl=(k==='pencil'||k==='charcoal')?(a.tl!=null?a.tl:(S.tilt||0)/90):0;ctx.lineWidth=Math.max(.6,widthAt(k,a.p,a.v||0,size)*taper(i)*(1+tl*3.4));ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(a.x,a.y,nx,ny);ctx.stroke();px=nx;py=ny}}
+ const pad=size*(k==='sketch'?2.4:(k==='pencil'||k==='charcoal')?5.2:1.6)+12;const b={x:Math.floor(clamp(x0-pad,0,W)),y:Math.floor(clamp(y0-pad,0,H))};b.w=Math.ceil(clamp(x1+pad,0,W))-b.x;b.h=Math.ceil(clamp(y1+pad,0,H))-b.y;
  if(k==='patpen'){ctx.globalCompositeOperation='source-in';ctx.globalAlpha=1;ctx.fillStyle=patSrc(paintPat==='solid'?'hatch':paintPat,color);ctx.fillRect(b.x,b.y,b.w,b.h)}
- if(k==='pencil'||k==='charcoal'){ctx.globalCompositeOperation='destination-out';const pr=pts.reduce((s,p)=>s+(p.p||.5),0)/n;ctx.globalAlpha=k==='pencil'?clamp(.95-pr*.4,.5,.88):.75;ctx.fillStyle=k==='pencil'?toothPat:coarsePat;ctx.fillRect(b.x,b.y,b.w,b.h);if(k==='pencil'){ctx.globalAlpha=.25;ctx.fillStyle=grainPat;ctx.fillRect(b.x,b.y,b.w,b.h)}}
+ if(k==='pencil'||k==='charcoal'){ctx.globalCompositeOperation='destination-out';const pr=pts.reduce((s,p)=>s+(p.p||.5),0)/n,atl=pts.reduce((s,p)=>s+(p.tl!=null?p.tl:(S.tilt||0)/90),0)/n;if(atl>.02){ctx.globalAlpha=atl*.6;ctx.fillStyle='#000';ctx.fillRect(b.x,b.y,b.w,b.h)}ctx.globalAlpha=k==='pencil'?clamp(.95-pr*.4,.5,.88):.75;ctx.fillStyle=k==='pencil'?toothPat:coarsePat;ctx.fillRect(b.x,b.y,b.w,b.h);if(k==='pencil'){ctx.globalAlpha=.25;ctx.fillStyle=grainPat;ctx.fillRect(b.x,b.y,b.w,b.h)}}
  ctx.restore();return b.w>0&&b.h>0?b:null}
 function liveAlpha(k){return k==='pen'||k==='wash'?1:k==='roller'?.3:TOOLS[k].flow/100}
 
@@ -998,10 +1001,12 @@ $('#undo').onclick=undo;$('#redo').onclick=redo;
 /* ---------- strokes ---------- */
 let cur=null;
 function docPt(e){const r=view.getBoundingClientRect();return{x:(e.clientX-r.left-cam.x)/cam.z,y:(e.clientY-r.top-cam.y)/cam.z}}
+// How far the pencil is laid over: 0 upright, 1 flat on the paper. A tilting stylus wins; otherwise the Tilt slider.
+function tiltOf(e){if(e&&e.pointerType==='pen'){if(typeof e.altitudeAngle==='number'&&e.altitudeAngle>0&&e.altitudeAngle<1.565)return clamp(1-e.altitudeAngle/(Math.PI/2),0,.95);if(e.tiltX||e.tiltY)return clamp(Math.hypot(e.tiltX,e.tiltY)/75,0,.95)}return clamp((S.tilt||0)/90,0,.95)}
 function pressure(e){return e.pointerType==='mouse'||!e.pressure?.5:clamp(e.pressure,.05,1)}
 function startStroke(e,d){const L=layers[active];if(!L.vis){toast('This sheet is hidden. Show it to draw on it.');return}
  snap(L);const l={x:d.x-L.dx,y:d.y-L.dy};
- cur={pat:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].pat||(tool==='patpen'?'hatch':'solid')):(tool==='patpen'?(S.fillpat==='solid'?'hatch':S.fillpat):(tool==='roller'||tool==='lasso')?S.fillpat:'solid'),bleed:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].bleed??35):35,k:tool,color:S.color,size:effSize(tool,TOOLS[tool].size),dash:PENS[pi]&&PENS[pi].type===tool?PENS[pi].dash:'solid',pts:[{x:l.x,y:l.y,p:pressure(e),v:0,t:e.timeStamp}],sm:{...l},start:{...l},raw:{...l},straight:S.straight||e.shiftKey,lastB:null,L};
+ cur={pat:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].pat||(tool==='patpen'?'hatch':'solid')):(tool==='patpen'?(S.fillpat==='solid'?'hatch':S.fillpat):(tool==='roller'||tool==='lasso')?S.fillpat:'solid'),bleed:PENS[pi]&&PENS[pi].type===tool?(PENS[pi].bleed??35):35,k:tool,color:S.color,size:effSize(tool,TOOLS[tool].size),dash:PENS[pi]&&PENS[pi].type===tool?PENS[pi].dash:'solid',pts:[{x:l.x,y:l.y,p:pressure(e),v:0,t:e.timeStamp,tl:tiltOf(e)}],sm:{...l},start:{...l},raw:{...l},straight:S.straight||e.shiftKey,lastB:null,L};
  if(tool!=='eraser'&&DT.kind){let sn=dtSnapFor(d);if(sn&&sn.type==='radial'){sn={type:'line',a:{x:d.x,y:d.y},u:nrm(sub(sn.c,d))}}if(sn&&sn.type==='dot')sn=null;if(sn){cur.snap=sn;const q=dtProject(sn,d);cur.pts[0].x=q.x-L.dx;cur.pts[0].y=q.y-L.dy}else if(DT.assist&&DT.kind!=='prot')cur.straight=true}
  if(tool==='eraser'){live=null}else live={alpha:liveAlpha(tool)};
  redrawLive()}
@@ -1012,10 +1017,27 @@ function addPt(e){edgeGrow(docPt(e));const L=cur.L,d=docPt(e);const raw={x:d.x-L
  const s=S.steady/100*0.92;cur.sm.x+=(raw.x-cur.sm.x)*(1-s);cur.sm.y+=(raw.y-cur.sm.y)*(1-s);
  const last=cur.pts[cur.pts.length-1];const dx=cur.sm.x-last.x,dy=cur.sm.y-last.y,dist=Math.hypot(dx,dy);if(dist<.8/cam.z)return;
  const dt=Math.max(1,e.timeStamp-last.t);const v=clamp(dist*cam.z/dt,0,4);
- cur.pts.push({x:cur.sm.x,y:cur.sm.y,p:pressure(e),v:last.v*.7+v*.3,t:e.timeStamp})}
+ cur.pts.push({x:cur.sm.x,y:cur.sm.y,p:pressure(e),v:last.v*.7+v*.3,t:e.timeStamp,tl:tiltOf(e)})}
 function linePts(){let a=cur.start,b=snapEnd(a,cur.raw,cur.L);return handLinePts(a,b,cur.pts[0].p)}
-function handLinePts(a,b,p){const L=Math.hypot(b.x-a.x,b.y-a.y);if(L<1)return[{x:a.x,y:a.y,p,v:.3}];const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;let ov=S.hand&&cur&&cur.k!=='eraser'&&L>12?Math.min(1.6*PXMM,L*.08):0;const n=Math.max(2,Math.ceil((L+2*ov)/2)),out=[],sd=(a.x*.31+a.y*.17)%53;
- for(let i=0;i<=n;i++){const t=-ov+(L+2*ov)*i/n,f=i/n,wob=S.hand?(vn(sd+t/60)-.5)*.9:0;out.push({x:a.x+ux*t-uy*wob,y:a.y+uy*t+ux*wob,p:S.hand?p*(.82+.3*Math.sin(Math.PI*f)):p,v:.3})}return out}
+// Freehand "straight" line, the way architects sketch them: a slight bow, a fine hand tremor,
+// a firm landing and a lighter lift-off, overshoot past the corners, and on longer lines
+// sometimes a second, lighter pass just off the first.
+function handLinePts(a,b,p){const L=Math.hypot(b.x-a.x,b.y-a.y);if(L<1)return[{x:a.x,y:a.y,p,v:.3}];const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;
+ const hand=S.hand&&!(cur&&cur.k==='eraser');
+ if(!hand){const n=Math.max(2,Math.ceil(L/2)),out=[];for(let i=0;i<=n;i++){const t=L*i/n;out.push({x:a.x+ux*t,y:a.y+uy*t,p,v:.3})}return out}
+ const sd=((a.x*.31+a.y*.17)%53+53)%53,hr=k=>{const v=Math.sin(sd*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+ const sz=Math.min(cur&&cur.size?cur.size:3,8),kk=cur?cur.k:'pen',graph=kk==='pencil'||kk==='charcoal',cap=3.4*PXMM;
+ const ov0=L>12&&hr(8)>.12?Math.min(cap,L*.09)*(.3+hr(1)):0,ov1=L>12&&hr(9)>.2?Math.min(cap,L*.08)*(.2+hr(2)*1.1):0;
+ const bow=(hr(3)-.5)*2*Math.min(L*.012,7),skew=(hr(10)-.5)*2*Math.min(L*.006,4);
+ const drift=clamp(L*.0035,.6,3.2)+sz*.08,trem=(graph?.55:.3)+sz*.05;
+ const pass=(from,to,lat0,lat1,pk,first)=>{const len=to-from,n=Math.max(2,Math.ceil(len/2)),o=[];
+  for(let i=0;i<=n;i++){const t=from+len*i/n,f=i/n,tt=clamp(t/L,0,1);
+   const off=lat0+(lat1-lat0)*f+bow*Math.sin(Math.PI*tt)+skew*tt+(vn(sd+pk*17+t/80)-.5)*2*drift+(vn(sd*1.7+pk*5+t/(graph?4:7))-.5)*2*trem;
+   const land=1+.35*Math.exp(-f*14),lift=f>.78?1-(f-.78)/.22*.65:1,pr=p*pk*land*lift*(.88+.24*vn(sd+t/45));
+   o.push({x:a.x+ux*t-uy*off,y:a.y+uy*t+ux*off,p:clamp(pr,.05,1.25),v:.3,brk:!first&&i===0?true:undefined})}return o};
+ const out=pass(-ov0,L+ov1,0,0,1,true);
+ if(L>110&&hr(4)<.6&&!(cur&&cur.dash&&cur.dash!=='solid')){const s0=L*(.02+hr(5)*.22),s1=L*(.68+hr(6)*.36),sg=hr(7)<.5?-1:1,d0=sg*(.5+sz*.2+hr(11)*1.2),d1=sg*(.5+sz*.25+hr(12)*2.4);out.push(...pass(s0,s1,d0,d1,.5,false))}
+ return out}
 function snapEnd(a,b,L){const dirs=[];const g=v=>{const dx=v.x-L.dx-a.x,dy=v.y-L.dy-a.y,l=Math.hypot(dx,dy)||1;return[dx/l,dy/l]};
  const dd=dtDirs();if(S.persp===1)dirs.push(g(persp.v1),[1,0],[0,1]);else if(S.persp===2)dirs.push(g(persp.v1),g(persp.v2),[0,1]);else if(dd)dirs.push(...dd);else for(let k=0;k<12;k++){const t=k*Math.PI/12;dirs.push([Math.cos(t),Math.sin(t)])}
  const dx=b.x-a.x,dy=b.y-a.y;let best=null,bd=-1;for(const d of dirs){const dot=dx*d[0]+dy*d[1];if(Math.abs(dot)>bd){bd=Math.abs(dot);best=[d[0]*dot,d[1]*dot]}}return{x:a.x+best[0],y:a.y+best[1]}}
@@ -1027,7 +1049,7 @@ function redrawLive(){if(liveQueued)return;liveQueued=true;requestAnimationFrame
  dirty()})}
 function union(a,b){const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y);return{x,y,w:Math.max(a.x+a.w,b.x+b.w)-x,h:Math.max(a.y+a.h,b.y+b.h)-y}}
 function endStroke(){if(!cur)return;const L=cur.L;
- if(cur.snap&&cur.snap.type==='line'&&S.hand&&cur.k!=='eraser'&&cur.pts.length>2){const P=cur.pts,a=P[0],z=P[P.length-1],L=Math.hypot(z.x-a.x,z.y-a.y);if(L>12){const ov=Math.min(1.6*PXMM,L*.08),ux=(z.x-a.x)/L,uy=(z.y-a.y)/L;P.unshift({...a,x:a.x-ux*ov,y:a.y-uy*ov});P.push({...z,x:z.x+ux*ov,y:z.y+uy*ov})}}
+ if(cur.snap&&cur.snap.type==='line'&&S.hand&&cur.k!=='eraser'&&cur.pts.length>2){const P=cur.pts,a=P[0],z=P[P.length-1];if(Math.hypot(z.x-a.x,z.y-a.y)>12)cur.pts=handLinePts(a,z,a.p||.6)}
  if(!cur.straight&&!cur.snap){const last=cur.pts[cur.pts.length-1];for(let i=1;i<=4;i++){const t=i/4;cur.pts.push({x:last.x+(cur.raw.x-last.x)*t,y:last.y+(cur.raw.y-last.y)*t,p:last.p,v:last.v,t:last.t})}}
  const pts=strokePts(),k=cur.k;const keepWash=k==='wash'&&!cur.straight;if(keepWash){const n0=cur.washI||0;const bb=washDabs(tctx,cur.pts,n0,cur.color,cur.size,TOOLS.wash.flow/100);cur.lastB=cur.lastB&&bb?union(cur.lastB,bb):bb||cur.lastB}else tctx.clearRect(0,0,W,H);
  if(k==='eraser'){L.x.save();L.x.clearRect(0,0,W,H);L.x.drawImage(before,0,0);L.x.globalCompositeOperation='destination-out';const b=paint(L.x,pts,'eraser','#000',cur.size);L.x.restore();if(b)pushPx(L,b)}
