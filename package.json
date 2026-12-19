@@ -1,7 +1,7 @@
 {
   "name": "vellum-sketch",
   "productName": "Vellum",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Free sketching app for architecture and design: stacked trace paper, hand-drawn pens and pencils, drawing to scale, hatches, stencils and the ColoVrs colour wheel.",
   "main": "main.js",
   "author": "Sisyphus22",

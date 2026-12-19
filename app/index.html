@@ -402,7 +402,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 #mwpals input{height:32px;border-radius:16px;border:2px solid var(--accent);padding:0 12px;font-size:13px;background:var(--panel);color:var(--ink);width:190px}
 .mwact{display:flex;gap:8px}
 .mwact button,#mwedit button{height:36px;padding:0 14px;border-radius:12px;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
-#mwedit{display:flex;gap:6px}#mwedit[hidden]{display:none}
+#mwedit{display:flex;gap:6px;flex:none}#mwedit button{white-space:nowrap}#mwedit[hidden]{display:none}
 #mwedit button{box-shadow:none;background:var(--hover)}
 .mwact .yes{background:var(--ink);color:var(--panel)}
 #mwinfo{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--panel);color:var(--ink);padding:10px 14px;border-radius:14px;box-shadow:var(--shadow);font-size:13px;max-width:calc(100vw - 24px)}
@@ -492,7 +492,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <div id="mw" hidden role="dialog" aria-label="ColoVrs colour wheel">
  <canvas id="mwc"></canvas>
  <div id="mwtop"><div class="mwleft"><div id="mwbrand" aria-label="ColoVrs">Colo<b>V</b>rs<sup>™</sup></div><div id="mwpals"></div></div><div class="mwact"><button id="mwadd" title="Add a palette from a screenshot of colour squares">Add from a screenshot</button><button id="mwdone" class="yes">Done</button></div></div>
- <div id="mwinfo"><div class="sw2"><span id="mwcur" title="Your colour"></span><span id="mwhov" title="Colour under the pointer"></span></div><div style="min-width:220px"><div id="mwname">Your colour</div><div id="mwsub">Point at a colour to compare it with yours. Scroll to zoom in, drag to move around.</div></div><div id="mwedit" hidden><button id="mwren">Rename</button><button id="mwdel">Remove</button></div></div>
+ <div id="mwinfo"><div class="sw2"><span id="mwcur" title="Your colour"></span><span id="mwhov" title="Colour under the pointer"></span></div><div style="min-width:220px"><div id="mwname">Your colour</div><div id="mwsub">Point at a colour to compare it with yours. Drag to spin the wheel. Scroll to zoom in. Shift+drag to move around.</div></div><div id="mwedit" hidden><button id="mwren">Rename</button><button id="mwdel">Remove</button></div></div>
  <input type="file" id="mwfile" accept="image/png,image/jpeg,image/webp" hidden>
 </div>
 <div id="szbox" class="dlg" hidden><div class="panel" role="dialog" aria-label="Custom paper size">
@@ -682,27 +682,27 @@ function cvCode(o,k){return `${MYP[o.pi].code}${o.ci+1}-${k+1}`}
 function saveMyP(){try{localStorage.setItem('vellum.mywheel',JSON.stringify(MYP))}catch(e){toast("Couldn't keep the palettes on this computer.")}}
 function colHexes(s){const a=[];for(let i=0;i<s.length;i+=6){const h=s.slice(i,i+6);a.push(/^[0-9a-f]{6}$/i.test(h)?'#'+h.toLowerCase():null)}return a}
 function hslOf(h){const n=parseInt(h.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let hh=0;if(d){hh=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hh*=60;if(hh<0)hh+=360}return{h:hh,c:d,l:(mx+mn)/2}}
-let mwSel=-1,mwSp=[],mwNeu=[],mwRows=7,mwV={z:1,x:0,y:0},mwHov=null,mwRen=false,mwDelArm=false;
+let mwSel=-1,mwSp=[],mwNeu=[],mwRows=7,mwRot=0,mwSpin=null,mwV={z:1,x:0,y:0},mwHov=null,mwRen=false,mwDelArm=false;
 const mwc=$('#mwc'),mwx=mwc.getContext('2d');
 function mwBuild(){const sp=[];MYP.forEach((p,pi)=>{if(mwSel>=0&&pi!==mwSel)return;p.cols.forEach((s,ci)=>{const ch=colHexes(s),real=ch.filter(Boolean);if(!real.length)return;let sx=0,sy=0,cs=0,ls=0;real.forEach(h=>{const q=hslOf(h);sx+=Math.cos(q.h*Math.PI/180)*q.c;sy+=Math.sin(q.h*Math.PI/180)*q.c;cs+=q.c;ls+=q.l});sp.push({pi,ci,ch,hue:(Math.atan2(sy,sx)*180/Math.PI+360)%360,chr:cs/real.length,lum:ls/real.length})})});
  mwRows=Math.max(1,...sp.map(o=>o.ch.length));mwNeu=sp.filter(o=>o.chr<.09).sort((a,b)=>(a.hue>40&&a.hue<200?0:1)-(b.hue>40&&b.hue<200?0:1)||a.hue-b.hue||b.lum-a.lum);mwSp=sp.filter(o=>o.chr>=.09).sort((a,b)=>a.hue-b.hue||b.lum-a.lum);if(!mwSp.length&&mwNeu.length){mwSp=mwNeu;mwNeu=[]}}
 function mwGeom(){const w=mwc.clientWidth,h=mwc.clientHeight,top=58,bot=88,R=Math.max(80,Math.min(w/2-16,(h-top-bot)/2));const hasN=mwNeu.length>0;return{w,h,cx:w/2,cy:top+(h-top-bot)/2,R,c0:R*(hasN?.42:.26),n0:R*.2,n1:R*.4,core:R*(hasN?.18:.23)}}
 function mwSeg(c,r0,r1,a0,a1){c.beginPath();c.arc(0,0,r1,a0,a1);c.arc(0,0,r0,a1,a0,true);c.closePath()}
 function mwDraw(){const dpr2=devicePixelRatio||1,G=mwGeom();if(mwc.width!==Math.round(G.w*dpr2)||mwc.height!==Math.round(G.h*dpr2)){mwc.width=Math.round(G.w*dpr2);mwc.height=Math.round(G.h*dpr2)}
- const c=mwx,z=mwV.z;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,mwc.width,mwc.height);c.setTransform(dpr2*z,0,0,dpr2*z,dpr2*(G.cx+mwV.x),dpr2*(G.cy+mwV.y));
+ const c=mwx,z=mwV.z;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,mwc.width,mwc.height);c.setTransform(dpr2*z,0,0,dpr2*z,dpr2*(G.cx+mwV.x),dpr2*(G.cy+mwV.y));c.rotate(mwRot);
  const bgc=getComputedStyle($('#mw')).backgroundColor,cur=S.color.toLowerCase();let curG=null,hovG=null;
  const band=(list,r0,r1)=>{const N=list.length;if(!N)return;const t=(r1-r0)/mwRows,da=Math.PI*2/N,wide=da*r0*z>6;
   list.forEach((o,i)=>{const a0=-Math.PI/2+i*da,a1=a0+da,g=wide?Math.min(da*.08,1.2/(r0)):0;o.ch.forEach((h,k)=>{if(!h)return;const ro=r1-k*t,ri=ro-t;mwSeg(c,ri+.6/z,ro-.6/z,a0+g,a1-g);c.fillStyle=h;c.fill();const geo={ri,ro,a0,a1};
-   if(da*ri*z>30&&t*z>15){const am=(a0+a1)/2,rm=(ri+ro)/2,q=hslOf(h);c.save();c.rotate(am);c.translate(rm,0);c.rotate(Math.PI/2);if(Math.sin(am)>0)c.rotate(Math.PI);c.fillStyle=q.l>.6?'rgba(0,0,0,.62)':'rgba(255,255,255,.82)';c.font=`600 ${Math.min(11,t*z*.36,da*ri*z*.22)/z}px Hanken Grotesk`;c.textAlign='center';c.textBaseline='middle';c.fillText(cvCode(o,k),0,0);c.restore()}if(h===cur&&!curG)curG=geo;if(mwHov&&mwHov.o===o&&mwHov.k===k)hovG=geo})})};
+   if(da*ri*z>30&&t*z>15){const am=(a0+a1)/2,rm=(ri+ro)/2,q=hslOf(h);c.save();c.rotate(am);c.translate(rm,0);c.rotate(Math.PI/2);if(Math.sin(am+mwRot)>0)c.rotate(Math.PI);c.fillStyle=q.l>.6?'rgba(0,0,0,.62)':'rgba(255,255,255,.82)';c.font=`600 ${Math.min(11,t*z*.36,da*ri*z*.22)/z}px Hanken Grotesk`;c.textAlign='center';c.textBaseline='middle';c.fillText(cvCode(o,k),0,0);c.restore()}if(h===cur&&!curG)curG=geo;if(mwHov&&mwHov.o===o&&mwHov.k===k)hovG=geo})})};
  band(mwSp,G.c0,G.R);band(mwNeu,G.n0,G.n1);
  const ring=(geo,lw,col)=>{if(!geo)return;mwSeg(c,geo.ri,geo.ro,geo.a0,geo.a1);c.lineWidth=lw/z;c.strokeStyle=col;c.stroke()};
  ring(curG,4,'#fff');ring(curG,1.6,'#1b1b1a');ring(hovG,3,'#fff');ring(hovG,1.2,'#1b1b1a');
- const hov=mwHov?mwHov.h:null;c.beginPath();c.arc(0,0,G.core,Math.PI/2,Math.PI*1.5);c.closePath();c.fillStyle=S.color;c.fill();c.beginPath();c.arc(0,0,G.core,-Math.PI/2,Math.PI/2);c.closePath();c.fillStyle=hov||S.color;c.fill();
+ const hov=mwHov?mwHov.h:null;c.rotate(-mwRot);c.beginPath();c.arc(0,0,G.core,Math.PI/2,Math.PI*1.5);c.closePath();c.fillStyle=S.color;c.fill();c.beginPath();c.arc(0,0,G.core,-Math.PI/2,Math.PI/2);c.closePath();c.fillStyle=hov||S.color;c.fill();
  c.beginPath();c.arc(0,0,G.core,0,7);c.lineWidth=2/z;c.strokeStyle=bgc;c.stroke();if(hov){c.beginPath();c.moveTo(0,-G.core);c.lineTo(0,G.core);c.lineWidth=2/z;c.strokeStyle=bgc;c.stroke()}
  $('#mwcur').style.background=S.color;$('#mwhov').style.background=hov||S.color;
  if(mwHov){$('#mwname').textContent='ColoVrs '+cvCode(mwHov.o,mwHov.k)+'   '+mwHov.h.toUpperCase()+(mwHov.h===cur?'  (your colour)':'');$('#mwsub').textContent=`${MYP[mwHov.o.pi].name}, column ${mwHov.o.ci+1}, row ${mwHov.k+1}. Click to draw with it.`}
- else{$('#mwname').textContent='Your colour  '+S.color.toUpperCase();$('#mwsub').textContent='Point at a colour to compare it with yours. Scroll to zoom in, drag to move around.'}}
-function mwHit(e){const G=mwGeom(),r0=mwc.getBoundingClientRect(),px=(e.clientX-r0.left-G.cx-mwV.x)/mwV.z,py=(e.clientY-r0.top-G.cy-mwV.y)/mwV.z,r=Math.hypot(px,py);let a=Math.atan2(py,px)+Math.PI/2;if(a<0)a+=Math.PI*2;
+ else{$('#mwname').textContent='Your colour  '+S.color.toUpperCase();$('#mwsub').textContent='Point at a colour to compare it with yours. Drag to spin the wheel. Scroll to zoom in. Shift+drag to move around.'}}
+function mwHit(e){const G=mwGeom(),r0=mwc.getBoundingClientRect(),px=(e.clientX-r0.left-G.cx-mwV.x)/mwV.z,py=(e.clientY-r0.top-G.cy-mwV.y)/mwV.z,r=Math.hypot(px,py);let a=Math.atan2(py,px)+Math.PI/2-mwRot;a=((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
  const look=(list,ra,rb)=>{if(!list.length||r<ra||r>rb)return null;const t=(rb-ra)/mwRows,i=Math.floor(a/(Math.PI*2)*list.length)%list.length,k=Math.floor((rb-r)/t),o=list[i],h=o&&o.ch[k];return h?{o,k,h}:null};
  return look(mwSp,G.c0,G.R)||look(mwNeu,G.n0,G.n1)}
 function mwPals(){const P=$('#mwpals');P.innerHTML='';const mk2=(label,i,dot)=>{const b=document.createElement('button');b.className=mwSel===i?'on':'';if(dot){const d=document.createElement('i');d.style.background=dot;b.append(d)}b.append(document.createTextNode(label));b.onclick=()=>{if(mwSel===i)return;mwSel=i;mwRen=false;mwDelArm=false;mwV={z:1,x:0,y:0};mwHov=null;mwBuild();mwPals();mwDraw()};return b};
@@ -711,14 +711,23 @@ function mwPals(){const P=$('#mwpals');P.innerHTML='';const mk2=(label,i,dot)=>{
   const mid=p.cols[Math.floor(p.cols.length/2)]||'',ch=colHexes(mid).filter(Boolean);P.append(mk2(p.name,i,ch[Math.floor(ch.length/2)]))});
  $('#mwedit').hidden=mwSel<0;$('#mwdel').textContent=mwDelArm?'Click again to remove':'Remove'}
 function openMW(){saveMyP();mwSel=-1;mwV={z:1,x:0,y:0};mwHov=null;mwRen=false;mwDelArm=false;mwBuild();$('#mw').hidden=false;mwPals();requestAnimationFrame(mwDraw)}
-function closeMW(){$('#mw').hidden=true;pushRecent(S.color)}
+function closeMW(){mwStopSpin();$('#mw').hidden=true;pushRecent(S.color)}
 let mwDrag=null;
-mwc.addEventListener('pointerdown',e=>{mwc.setPointerCapture(e.pointerId);mwDrag={x:e.clientX,y:e.clientY,vx:mwV.x,vy:mwV.y,moved:false}});
-mwc.addEventListener('pointermove',e=>{if(mwDrag&&(mwDrag.moved||Math.hypot(e.clientX-mwDrag.x,e.clientY-mwDrag.y)>5)){mwDrag.moved=true;mwV.x=mwDrag.vx+e.clientX-mwDrag.x;mwV.y=mwDrag.vy+e.clientY-mwDrag.y;mwc.style.cursor='grabbing';mwDraw();return}const h=mwHit(e);if((h&&h.h)!==(mwHov&&mwHov.h)||(h&&mwHov&&h.o!==mwHov.o)){mwHov=h;mwDraw()}});
-mwc.addEventListener('pointerup',e=>{const d=mwDrag;mwDrag=null;mwc.style.cursor='';if(d&&!d.moved){const h=mwHit(e);if(h){setColor(h.h);pushRecent(h.h);mwDraw()}}});
+function mwAng(e){const G=mwGeom(),r0=mwc.getBoundingClientRect();return Math.atan2(e.clientY-r0.top-G.cy-mwV.y,e.clientX-r0.left-G.cx-mwV.x)}
+function mwStopSpin(){if(mwSpin){cancelAnimationFrame(mwSpin);mwSpin=null}}
+mwc.addEventListener('contextmenu',e=>e.preventDefault());
+mwc.addEventListener('pointerdown',e=>{mwStopSpin();mwc.setPointerCapture(e.pointerId);const a=mwAng(e);mwDrag={x:e.clientX,y:e.clientY,vx:mwV.x,vy:mwV.y,moved:false,pan:e.button!==0||e.shiftKey,a0:a-mwRot,la:a,lt:e.timeStamp,vel:0}});
+mwc.addEventListener('pointermove',e=>{const d=mwDrag;if(d&&(d.moved||Math.hypot(e.clientX-d.x,e.clientY-d.y)>5)){d.moved=true;mwHov=null;mwc.style.cursor='grabbing';
+  if(d.pan){mwV.x=d.vx+e.clientX-d.x;mwV.y=d.vy+e.clientY-d.y}
+  else{const a=mwAng(e);let da=a-d.la;if(da>Math.PI)da-=Math.PI*2;if(da<-Math.PI)da+=Math.PI*2;const dt=Math.max(1,e.timeStamp-d.lt);d.vel=d.vel*.5+(da/dt)*.5;d.la=a;d.lt=e.timeStamp;mwRot=a-d.a0}
+  mwDraw();return}
+ const h=mwHit(e);if((h&&h.h)!==(mwHov&&mwHov.h)||(h&&mwHov&&h.o!==mwHov.o)){mwHov=h;mwDraw()}});
+mwc.addEventListener('pointerup',e=>{const d=mwDrag;mwDrag=null;mwc.style.cursor='';if(!d)return;
+ if(!d.moved){const h=mwHit(e);if(h){setColor(h.h);pushRecent(h.h);mwDraw()}return}
+ if(!d.pan&&Math.abs(d.vel)>.0015&&e.timeStamp-d.lt<80&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let v=d.vel,t0=performance.now();const step=t=>{const dt=Math.min(40,t-t0);t0=t;mwRot+=v*dt;v*=Math.pow(.993,dt);mwDraw();if(Math.abs(v)>.0002)mwSpin=requestAnimationFrame(step);else mwSpin=null};mwSpin=requestAnimationFrame(step)}});
 mwc.addEventListener('pointerleave',()=>{if(!mwDrag&&mwHov){mwHov=null;mwDraw()}});
 mwc.addEventListener('wheel',e=>{e.preventDefault();const G=mwGeom(),r0=mwc.getBoundingClientRect(),mx=e.clientX-r0.left-G.cx,my=e.clientY-r0.top-G.cy,z=mwV.z,nz=clamp(z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),1,10);mwV.x=mx-(mx-mwV.x)*nz/z;mwV.y=my-(my-mwV.y)*nz/z;mwV.z=nz;if(nz===1){mwV.x=0;mwV.y=0}mwDraw()},{passive:false});
-mwc.addEventListener('dblclick',()=>{mwV={z:1,x:0,y:0};mwDraw()});
+mwc.addEventListener('dblclick',()=>{mwStopSpin();mwV={z:1,x:0,y:0};mwRot=0;mwDraw()});
 addEventListener('resize',()=>{if(!$('#mw').hidden)mwDraw()});
 $('#mwdone').onclick=closeMW;
 addEventListener('keydown',e=>{if(!$('#mw').hidden&&e.key==='Escape'&&!mwRen){e.stopPropagation();closeMW()}},true);
