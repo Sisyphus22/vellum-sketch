@@ -21,7 +21,7 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 - Tap the colour dot in the middle and the ColoVrs wheel opens around it, over your drawing. You can keep drawing while it's open.
 
 **Draw like on real paper**
-- Technical pen, fine liner, brush marker, graphite pencil, charcoal and watercolour wash. Lines look hand drawn, with a little wobble and ink bleed, or switch to crisp CAD lines.
+- Technical pen, fine liner, sketchy ink, brush marker, graphite pencil, charcoal and watercolour wash. Lines look hand drawn, with a little wobble and ink bleed, or switch to crisp CAD lines.
 - Seven pen slots you set up yourself: type, size in millimetres with ISO pen sizes, opacity and line type (solid, dashed, dotted, centre line).
 - ScalePen keeps line weights true to the drawing scale as you zoom.
 
@@ -32,7 +32,7 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 
 **Draw to scale**
 - Set a drawing scale (1:20 to 1:500, or your own), or measure a line you know and Vellum works out the scale.
-- A scale grid, dimensions, area and perimeter of rooms, and an area schedule you can copy into a spreadsheet.
+- A scale grid as lines or dots, dimensions, area and perimeter of rooms, and an area schedule you can copy into a spreadsheet.
 - Ruler, set square and protractor, with snapping, and 1-point and 2-point perspective guides.
 
 **Paper your way**
