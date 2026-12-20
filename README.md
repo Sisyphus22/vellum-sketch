@@ -37,6 +37,7 @@ The best sketching apps for architects cost a monthly fee, and some only run on 
 - Ruler, set square and protractor, with snapping, and 1-point and 2-point perspective guides.
 
 **Paper your way**
+- 19 Vellum canvases to draw on (kraft, parchment, chipboard, concrete, limestone, slate, zinc, leather, frosted glass, mylar and trace papers) plus Thirds, Fourths, Golden section and Triangles guides. They're drawn by Vellum's own code, so they're free to use and share. Add your own canvas pictures too.
 - Truly endless paper: draw as far as you like in any direction. Parts you've scrolled away from are packed into small tiles, the way map apps do, so there's no size limit. Or pick a fixed sheet: A4, A3, A2, A1 or any size you type. Export only the part you drew, what's on screen, or the whole sheet.
 - Use your own canvas textures (kraft, slate, concrete and more) and composition guides.
 

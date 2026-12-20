@@ -857,7 +857,73 @@ async function mwImport(f){try{const u=URL.createObjectURL(f);let im;try{im=awai
  const n=cols.reduce((m,s)=>m+colHexes(s).filter(Boolean).length,0);MYP.push({name:'New palette '+(MYP.length+1),cols});MYP[MYP.length-1].code=palCode('New palette',MYP.length-1);MYP[MYP.length-1].auto=true;saveMyP();mwSel=MYP.length-1;mwV={z:1,x:0,y:0};mwHov=null;mwBuild();mwPals();mwDraw();toast(`Added ${n} colours as a new palette. Click Rename to name it.`,5000)}catch(e){toast("Couldn't read that picture. Try a PNG or JPG screenshot.")}}
 
 /* ---------- canvases (textures + guides) ---------- */
+/* ---------- Vellum's own canvases: drawn by code, free for everyone ---------- */
+const VTEX=(()=>{
+ function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+ // value-noise octaves on a wrapping grid, sampled in "design pixels" (1600 x 1200 sheet)
+ function grid(n,m,r){const g=new Float32Array(n*m);for(let i=0;i<g.length;i++)g[i]=r();return{n,m,g}}
+ function samp(G,x,y){const{n,m,g}=G;let xf=x-Math.floor(x),yf=y-Math.floor(y);const xi=((Math.floor(x)%n)+n)%n,yi=((Math.floor(y)%m)+m)%m,x1=(xi+1)%n,y1=(yi+1)%m;xf=xf*xf*(3-2*xf);yf=yf*yf*(3-2*yf);const a=g[yi*n+xi],b=g[yi*n+x1],c=g[y1*n+xi],d=g[y1*n+x1];return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf}
+ function fbm(r,oct,base){const Gs=[];for(let o=0;o<oct;o++)Gs.push(grid(64,64,r));return(x,y)=>{let s=0,a=.5,f=1/base,t=0;for(let o=0;o<oct;o++){s+=a*samp(Gs[o],x*f+o*17.3,y*f+o*9.1);t+=a;a*=.5;f*=2}return s/t}}
+ const cl=v=>v<0?0:v>255?255:v;
+ // paint(px,py) -> [r,g,b] for design coords; w,h output size
+ function render(w,h,make){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,k=1600/w,P=make();
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=P(i*k,j*k*1),o=(j*w+i)*4;d[o]=cl(v[0]);d[o+1]=cl(v[1]);d[o+2]=cl(v[2]);d[o+3]=255}
+  x.putImageData(im,0,0);if(P.after)P.after(x,w,h);return c}
+ const vig=(x,y,s)=>{const dx=(x-800)/800,dy=(y-600)/600;return(dx*dx+dy*dy)*s};
+ function paper(base,{lo=10,lob=380,fib=6,fibs=[60,2.2],spk=0,spkc=40,vg=0,tint=[1,1,1],seed=1,grain=4,grad=0}){return()=>{const r=rng(seed),F=fbm(r,4,lob),Fb=fbm(r,2,1),gn=fbm(r,1,1.3),S=fbm(r,3,90);
+  return(x,y)=>{let n=(F(x,y)-.5)*2*lo+(Fb(x/fibs[0]*1,y/fibs[1])-.5)*2*fib+(gn(x,y)-.5)*2*grain-vig(x,y,vg)-grad*(x/1600);
+   if(spk){const s=S(x,y);if(s>1-spk)n-=spkc*(s-(1-spk))/spk}return[base[0]+n*tint[0],base[1]+n*tint[1],base[2]+n*tint[2]]}}}
+ function stone(base,{lo=14,lob=300,streak=8,ang=.35,pores=0,seed=2,grain=6,tint=[1,1,1],vein=0}){return()=>{const r=rng(seed),F=fbm(r,5,lob),St=fbm(r,3,1),gn=fbm(r,1,1.2),Pp=fbm(r,2,3),V=fbm(r,4,260);const ca=Math.cos(ang),sa=Math.sin(ang);
+  return(x,y)=>{const u=x*ca+y*sa,v=-x*sa+y*ca;let n=(F(x,y)-.5)*2*lo+(St(u/160,v/9)-.5)*2*streak+(gn(x,y)-.5)*2*grain;
+   if(pores){const p=Pp(x,y);if(p>1-pores)n-=55*(p-(1-pores))/pores}
+   if(vein){const q=Math.abs(V(x,y)-.5);if(q<.012)n+=vein*(1-q/.012)}
+   return[base[0]+n*tint[0],base[1]+n*tint[1],base[2]+n*tint[2]]}}}
+ function metal(base,{brush=9,lo=8,seed=3,scr=60,dark=false}){const P=()=>{const r=rng(seed),F=fbm(r,4,420),B=fbm(r,3,1),gn=fbm(r,1,1.1);
+   return(x,y)=>{const n=(F(x,y)-.5)*2*lo+(B(x/260,y/1.4)-.5)*2*brush+(gn(x,y)-.5)*5;return[base[0]+n,base[1]+n,base[2]+n*1.03]}};
+  return()=>{const f=P();f.after=(c,w,h)=>{const r=rng(seed+9),k=w/1600;c.lineCap='round';for(let i=0;i<scr;i++){const x0=r()*w,y0=r()*h,a=r()*Math.PI,l=(20+r()*220)*k;c.strokeStyle=dark?`rgba(255,255,255,${.04+r()*.08})`:`rgba(${r()<.5?'255,255,255':'60,60,64'},${.06+r()*.12})`;c.lineWidth=(.4+r()*1.1)*k;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(x0+Math.cos(a)*l*.5+(r()-.5)*8*k,y0+Math.sin(a)*l*.5+(r()-.5)*8*k,x0+Math.cos(a)*l,y0+Math.sin(a)*l);c.stroke()}};return f}}
+ function leather(base,{seed=4,crease=26,lo=10,cell=11}){return()=>{const r=rng(seed),F=fbm(r,4,340),R1=fbm(r,3,cell*3),R2=fbm(r,3,cell*1.3),gn=fbm(r,1,1.2);
+  return(x,y)=>{const a=1-Math.abs(R1(x,y)-.5)*2,b=1-Math.abs(R2(x+51,y+17)-.5)*2;const cr=Math.pow(a,9)*crease+Math.pow(b,7)*crease*.55;
+   const n=(F(x,y)-.5)*2*lo-cr+(gn(x,y)-.5)*7+ (b*b)*4;return[base[0]+n,base[1]+n*.92,base[2]+n*.85]}}}
+ function chip(base,{seed=5,flakes=5200}){return()=>{const f=paper(base,{lo:8,fib:0,grain:5,seed})();f.after=(c,w,h)=>{const r=rng(seed+3),k=w/1600;for(let i=0;i<flakes;i++){const x0=r()*w,y0=r()*h,l=(6+r()*34)*k,t=(2+r()*9)*k,a=(r()-.5)*Math.PI,v=r();const s=v<.5?-1:1,m=(10+r()*34)*s;c.fillStyle=`rgba(${cl(base[0]+m)},${cl(base[1]+m*.9)},${cl(base[2]+m*.75)},${.55+r()*.4})`;c.save();c.translate(x0,y0);c.rotate(a);c.beginPath();c.moveTo(-l/2,-t/2);c.lineTo(l/2,-t*.3);c.lineTo(l*.45,t/2);c.lineTo(-l*.5,t*.4);c.closePath();c.fill();c.restore()}};return f}}
+ function glow(base,{seed=6,lo=3,glowS=10,edge=10,tint=[1,1,1],sheen=0}){return()=>{const r=rng(seed),F=fbm(r,4,420),gn=fbm(r,1,1.2);
+  return(x,y)=>{const dx=(x-800)/800,dy=(y-600)/600,d=dx*dx+dy*dy;let n=(F(x,y)-.5)*2*lo+(gn(x,y)-.5)*2.5+glowS*(1-d)-edge*d*d;if(sheen){const s=Math.sin((x*.6+y)/1600*Math.PI*1.6);n+=sheen*s}return[base[0]+n*tint[0],base[1]+n*tint[1],base[2]+n*tint[2]]}}}
+ const T=[
+  ['Vellum kraft',[184,150,112],paper([184,150,112],{lo:9,fib:7,spk:.03,spkc:30,seed:11,tint:[1,.93,.84]}),false],
+  ['Kraft fade',[180,146,108],paper([194,158,118],{lo:8,fib:6,seed:12,grad:38,tint:[1,.9,.78]}),false],
+  ['Kraft ripple',[176,142,104],()=>{const r=rng(13),F=fbm(r,4,320),Rp=fbm(r,3,1),gn=fbm(r,1,1.2);return(x,y)=>{const w=Math.sin((y+F(x,y)*260)/14)*.5+.5;const n=(F(x,y)-.5)*18+(w*w-.4)*9+(Rp(x/70,y/2.4)-.5)*10+(gn(x,y)-.5)*7;return[176+n,142+n*.9,104+n*.8]}},false],
+  ['Parchment',[234,220,186],paper([236,222,188],{lo:12,lob:260,fib:3,vg:26,seed:14,tint:[1,.95,.82],spk:.02,spkc:16}),false],
+  ['Chipboard',[164,134,96],chip([164,134,96],{seed:15}),false],
+  ['Studio concrete',[178,176,170],stone([178,176,170],{lo:13,streak:4,pores:.025,seed:16}),false],
+  ['Warm concrete',[154,145,134],stone([154,145,134],{lo:14,streak:5,pores:.03,seed:17,tint:[1,.97,.92]}),false],
+  ['Grey limestone',[196,192,184],stone([198,194,186],{lo:10,streak:3,pores:.012,seed:18,vein:-14}),false],
+  ['Dark slate',[50,54,57],stone([50,54,57],{lo:9,streak:9,ang:.25,seed:19,grain:5,tint:[1,1,1.05]}),true],
+  ['Green slate',[78,92,82],stone([78,92,82],{lo:11,streak:10,ang:.3,seed:20,tint:[.9,1,.93]}),true],
+  ['Brushed zinc',[188,191,193],metal([188,191,193],{seed:21}),false],
+  ['Dark zinc',[84,88,92],metal([84,88,92],{seed:22,brush:7,dark:true}),true],
+  ['Black leather',[36,34,34],leather([36,34,34],{seed:23,crease:14,lo:6}),true],
+  ['Saddle leather',[146,86,50],leather([146,86,50],{seed:24,crease:28}),false],
+  ['Frosted glass',[212,224,226],glow([212,224,226],{lo:4,glowS:8,edge:8,seed:25,tint:[.95,1,1]}),false],
+  ['Mylar',[226,230,233],glow([224,229,233],{lo:2,glowS:4,edge:6,sheen:7,seed:26}),false],
+  ['Trace luminous',[248,248,243],glow([246,246,241],{lo:2.5,glowS:9,edge:12,seed:27}),false],
+  ['Trace cool',[236,241,244],glow([236,241,244],{lo:2.5,glowS:6,edge:8,seed:28,tint:[.96,1,1.04]}),false],
+  ['Trace yellow',[247,238,196],glow([246,237,196],{lo:3,glowS:6,edge:8,seed:29,tint:[1,1,.8]}),false]];
+ function guide(kind,light,w=1600,h=1200,lw=3){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.strokeStyle=light?'#f3f1ea':'#2a2a28';x.lineWidth=lw;x.beginPath();
+  const L=(a,b,cc,d)=>{x.moveTo(a,b);x.lineTo(cc,d)};
+  if(kind==='thirds'){for(const f of[1/3,2/3]){L(w*f,0,w*f,h);L(0,h*f,w,h*f)}}
+  if(kind==='fourths'){for(const f of[.25,.5,.75]){L(w*f,0,w*f,h);L(0,h*f,w,h*f)}}
+  if(kind==='golden'){const g=.382;for(const f of[g,1-g]){L(w*f,0,w*f,h);L(0,h*f,w,h*f)}}
+  if(kind==='triangles'){L(0,0,w,h);L(w,0,0,h);const p=(ax,ay,bx,by,px,py)=>{const dx=bx-ax,dy=by-ay,t=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);return[ax+t*dx,ay+t*dy]};let q=p(0,0,w,h,w,0);L(w,0,q[0],q[1]);q=p(0,0,w,h,0,h);L(0,h,q[0],q[1])}
+  x.stroke();return c}
+ const G=[['Thirds','thirds'],['Fourths','fourths'],['Golden section','golden'],['Triangles','triangles']];
+ const list=[];
+ T.forEach(([name,avg,make,dark],i)=>{const id='vb-'+name.toLowerCase().replace(/\s+/g,'-');let img=null,th=null;
+  list.push({id,name,kind:'tex',dark,builtin:true,bgc:`rgb(${avg})`,get img(){if(!img)img=render(1600,1200,make);return img},get thumb(){if(!th){const c=render(160,120,make);th=c.toDataURL('image/jpeg',.85)}return th}})});
+ G.forEach(([name,k])=>{const id='vg-'+k;let a=null,b=null,th=null;
+  list.push({id,name,kind:'guide',builtin:true,get img(){return a||(a=guide(k,true))},get darkImg(){return b||(b=guide(k,false))},get thumb(){if(!th){const c=document.createElement('canvas');c.width=160;c.height=120;const x=c.getContext('2d');x.fillStyle='#4a4a48';x.fillRect(0,0,160,120);x.drawImage(guide(k,true,160,120,1.3),0,0);th=c.toDataURL('image/png')}return th}})});
+ return list})();
+
 const CANV=new Map();let canvList=[];
+VTEX.forEach(r=>CANV.set(r.id,r));
 function cvTokens(n){let t=n.toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/30x40-canvas-/g,'').replace(/-?\d{3,4}x\d{3,4}/g,'').replace(/gray/g,'grey').replace(/hitexture/g,'high-texture').split(/[^a-z0-9]+/).filter(Boolean);return t}
 function cvKey(n){let t=cvTokens(n);if(t.includes('trace')&&t.length>1)t=t.filter(w=>w!=='white');return t.slice().sort().join('-')}
 function cvName(n){let t=cvTokens(n);if(t.length>1&&t[t.length-1]==='1')t.pop();if(t[0]==='tri')t[0]='triangles';t=t.join(' ');return t?t[0].toUpperCase()+t.slice(1):'Canvas'}
@@ -886,14 +952,15 @@ function cvTile(r,on,pick,remove){const t=document.createElement('div');t.classN
 function renderCanvases(){const T=$('#cvtex'),G=$('#cvgd');T.innerHTML='';G.innerHTML='';
  T.append(cvTile({name:'Plain paper',bgc:'#fcfcfa'},!curCanvas(),()=>setCanvas(null)));
  const tex=canvList.filter(r=>r.kind==='tex'),gd=canvList.filter(r=>r.kind==='guide');
+ VTEX.filter(r=>r.kind==='tex').forEach(r=>T.append(cvTile(r,S.canvas===r.id,()=>setCanvas(r.id))));
  tex.forEach(r=>T.append(cvTile(r,S.canvas===r.id,()=>setCanvas(r.id),()=>removeCanvas(r.id))));
- if(!tex.length){const e=document.createElement('div');e.className='empty';e.textContent='Add your canvas pictures with Add a folder, and they appear here.';T.append(e)}
  G.append(cvTile({name:'No guide',bgc:'transparent'},!(S.guide&&CANV.get(S.guide)),()=>setGuide(null)));
+ VTEX.filter(r=>r.kind==='guide').forEach(r=>G.append(cvTile(r,S.guide===r.id,()=>setGuide(r.id))));
  gd.forEach(r=>G.append(cvTile(r,S.guide===r.id,()=>setGuide(r.id),()=>removeCanvas(r.id))))}
 function setCanvas(id){S.canvas=id;const T=curCanvas();renderCanvases();dirty();scheduleSave();if(T&&T.dark)toast('Dark canvas: pick white or a light colour to draw.',4000)}
 function setGuide(id){S.guide=id;renderCanvases();dirty();scheduleSave()}
 async function removeCanvas(id){const r=CANV.get(id);try{const g=JSON.parse(localStorage.getItem('vellum.cvRemoved'))||[];if(!g.includes(id)){g.push(id);localStorage.setItem('vellum.cvRemoved',JSON.stringify(g))}}catch(e){}canvList=canvList.filter(o=>o.id!==id);CANV.delete(id);if(S.canvas===id)S.canvas=null;if(S.guide===id)S.guide=null;await saveCanvases();renderCanvases();dirty();scheduleSave();if(r)toast(`Removed ${r.name}. Add the folder again to bring it back.`)}
-function paintCanvas(c,T,R,E){const iw=T.img.naturalWidth,ih=T.img.naturalHeight;
+function paintCanvas(c,T,R,E){const iw=T.img.naturalWidth||T.img.width,ih=T.img.naturalHeight||T.img.height;
  if(!E){c.save();c.beginPath();c.rect(0,0,W,H);c.clip();const s=Math.max(W/iw,H/ih),dw=iw*s,dh=ih*s;c.drawImage(T.img,(W-dw)/2,(H-dh)/2,dw,dh);c.restore();return}
  const tw=2400,th=tw*ih/iw,x0=Math.floor(R.x/tw),x1=Math.floor((R.x+R.w)/tw),y0=Math.floor(R.y/th),y1=Math.floor((R.y+R.h)/th);
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const fx=i&1?-1:1,fy=j&1?-1:1;c.save();c.translate(i*tw+(fx<0?tw:0),j*th+(fy<0?th:0));c.scale(fx,fy);c.drawImage(T.img,0,0,tw+.5,th+.5);c.restore()}}
