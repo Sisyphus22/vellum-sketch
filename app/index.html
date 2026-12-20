@@ -559,6 +559,7 @@ body.studio #brand{height:40px;padding:0 12px 0 10px;border-radius:999px}body.st
 body.studio .bar{height:40px;padding:3px;border-radius:999px}
 body.studio .bar button{height:34px;min-width:34px;padding:0 8px;border-radius:999px}
 body.studio .bar .lbl,body.studio .bar .wide{display:none}
+body.studio .bar #canvb .lbl{display:inline;padding:0 4px 0 6px}
 body.studio .bar select{height:34px;font-size:13px;border-radius:999px}
 body.studio .bar svg.i{width:19px;height:19px}
 body.studio #tools{left:8px;top:56px;padding:4px;max-height:calc(100vh - 66px);gap:0}
@@ -863,7 +864,8 @@ function cvName(n){let t=cvTokens(n);if(t.length>1&&t[t.length-1]==='1')t.pop();
 function curCanvas(){return S.canvas&&CANV.get(S.canvas)||null}
 async function hydrateCanvas(r){const img=await loadImg(r.src);const o={...r,img};if(r.kind==='guide'){const w=img.naturalWidth,h=img.naturalHeight,d=mk(w,h),x=d.getContext('2d');x.drawImage(img,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#2a2a28';x.fillRect(0,0,w,h);o.darkImg=d}CANV.set(r.id,o);return o}
 async function saveCanvases(){try{const db=await idb();db.transaction('s','readwrite').objectStore('s').put(canvList,'canvases')}catch(e){}}
-async function loadCanvases(){try{const db=await idb();const arr=await new Promise((res,rej)=>{const q=db.transaction('s').objectStore('s').get('canvases');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});if(Array.isArray(arr)){canvList=arr.filter(r=>r&&typeof r.src==='string'&&r.src.startsWith('data:image/'));await Promise.all(canvList.map(r=>hydrateCanvas(r).catch(()=>null)));dirty();if(!$('#cvbox').hidden)renderCanvases()}}catch(e){}}
+async function loadCanvases(){try{const db=await idb();const arr=await new Promise((res,rej)=>{const q=db.transaction('s').objectStore('s').get('canvases');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});const seed=Array.isArray(window.VELLUM_SEED_CANV)?window.VELLUM_SEED_CANV:[];if(Array.isArray(arr)||seed.length){canvList=(Array.isArray(arr)?arr:[]).filter(r=>r&&typeof r.src==='string'&&r.src.startsWith('data:image/'));
+ /* a private copy can carry its owner's canvases; they join the list once, and stay away if removed */let gone=[];try{gone=JSON.parse(localStorage.getItem('vellum.cvRemoved'))||[]}catch(e){}seed.forEach(r=>{if(r&&typeof r.src==='string'&&r.src.startsWith('data:image/')&&!gone.includes(r.id)&&!canvList.some(o=>o.id===r.id))canvList.push(r)});canvList.sort((a,b)=>a.kind===b.kind?a.name.localeCompare(b.name):a.kind==='tex'?-1:1);await Promise.all(canvList.map(r=>hydrateCanvas(r).catch(()=>null)));dirty();if(!$('#cvbox').hidden)renderCanvases()}}catch(e){}}
 async function processCanvas(f){const url=URL.createObjectURL(f);let im;try{im=await loadImg(url)}finally{URL.revokeObjectURL(url)}
  const iw=im.naturalWidth,ih=im.naturalHeight;if(!iw||!ih)return null;const k=Math.min(1,2048/Math.max(iw,ih)),w=Math.round(iw*k),h=Math.round(ih*k);
  const c=mk(w,h),x=c.getContext('2d');x.drawImage(im,0,0,w,h);
@@ -890,7 +892,7 @@ function renderCanvases(){const T=$('#cvtex'),G=$('#cvgd');T.innerHTML='';G.inne
  gd.forEach(r=>G.append(cvTile(r,S.guide===r.id,()=>setGuide(r.id),()=>removeCanvas(r.id))))}
 function setCanvas(id){S.canvas=id;const T=curCanvas();renderCanvases();dirty();scheduleSave();if(T&&T.dark)toast('Dark canvas: pick white or a light colour to draw.',4000)}
 function setGuide(id){S.guide=id;renderCanvases();dirty();scheduleSave()}
-async function removeCanvas(id){const r=CANV.get(id);canvList=canvList.filter(o=>o.id!==id);CANV.delete(id);if(S.canvas===id)S.canvas=null;if(S.guide===id)S.guide=null;await saveCanvases();renderCanvases();dirty();scheduleSave();if(r)toast(`Removed ${r.name}. Add the folder again to bring it back.`)}
+async function removeCanvas(id){const r=CANV.get(id);try{const g=JSON.parse(localStorage.getItem('vellum.cvRemoved'))||[];if(!g.includes(id)){g.push(id);localStorage.setItem('vellum.cvRemoved',JSON.stringify(g))}}catch(e){}canvList=canvList.filter(o=>o.id!==id);CANV.delete(id);if(S.canvas===id)S.canvas=null;if(S.guide===id)S.guide=null;await saveCanvases();renderCanvases();dirty();scheduleSave();if(r)toast(`Removed ${r.name}. Add the folder again to bring it back.`)}
 function paintCanvas(c,T,R,E){const iw=T.img.naturalWidth,ih=T.img.naturalHeight;
  if(!E){c.save();c.beginPath();c.rect(0,0,W,H);c.clip();const s=Math.max(W/iw,H/ih),dw=iw*s,dh=ih*s;c.drawImage(T.img,(W-dw)/2,(H-dh)/2,dw,dh);c.restore();return}
  const tw=2400,th=tw*ih/iw,x0=Math.floor(R.x/tw),x1=Math.floor((R.x+R.w)/tw),y0=Math.floor(R.y/th),y1=Math.floor((R.y+R.h)/th);
